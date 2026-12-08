@@ -70,6 +70,14 @@ To setup a validator wallet/keys
 ansible-playboook -i $inventory playbooks/validator-setup.yml
 ```
 
+> **Security warning — `validator-setup` handles private keys.**
+>
+> Do **not** run `playbooks/validator-setup.yml` in CI (GitHub Actions, AWX, Jenkins, etc.) or with `log_path` set in `ansible.cfg`. The playbook handles a freshly generated validator private key and keystore passphrase; while sensitive tasks use `no_log: true`, a persistent log destination can still capture debug output, failures, or tracebacks that reveal the key.
+>
+> After a successful run the wallet address, public key, private key, and keystore password are written to `keystore/<address>.secrets` on the operator's machine with mode `0600`. Move this file into a secrets manager (Vault, 1Password, AWS Secrets Manager, etc.) and delete the local copy as soon as possible.
+>
+> To print the private key and password to stdout at the end of the run (for example when piping to another tool), pass `-e print_sensitive_output=true`. This is opt-in and should never be used in CI or with a log path configured.
+
 
 ### Archive node setup 
 
