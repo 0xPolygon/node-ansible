@@ -41,6 +41,7 @@
   register: wallet_decrypt_output
   delegate_to: localhost
   when: address_keystore.files | length == 1
+  no_log: true
 
 - name: capturing private key value
   set_fact:
@@ -56,13 +57,32 @@
 # Copy files over
 # Setup the password.txt
 # Chown dir for good measure
-- name: generating UTC file via heimdallcli on remote host
+# Write the private key to a root-only temporary file on the remote host so it
+# is never exposed via the sudo command line, the process list, or the sudo
+# auth log. The file is removed immediately after heimdalld consumes it.
+- name: write private key to root-only temporary file on remote host
+  become: true
+  ansible.builtin.copy:
+    content: "{{ private_key | regex_replace('^0x', '') }}"
+    dest: /root/.heimdalld_pk
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: generating UTC file via heimdalld on remote host
   expect:
-    command: "sudo heimdalld generate-keystore {{ private_key }}"
+    command: "sudo heimdalld import-keystore /root/.heimdalld_pk"
     responses:
       'Passphrase:': '{{ passphrase }}'
       'Repeat passphrase:': '{{ passphrase }}'
   no_log: true
+
+- name: remove private key temporary file from remote host
+  become: true
+  ansible.builtin.file:
+    path: /root/.heimdalld_pk
+    state: absent
 
 - name: create bor keystore directory
   shell: 'sudo mkdir -p /var/lib/bor/keystore'
@@ -75,6 +95,7 @@
 
 - name: populate the password.txt
   shell: " echo {{ passphrase }} | sudo tee -a /var/lib/bor/keystore/password.txt > /dev/null"
+  no_log: true
 
 - name: chown keystore for good measure
   shell: 'sudo chown -R bor /var/lib/bor'
@@ -145,20 +166,35 @@
     backrefs: yes
 
 
-### Printing details, please adapt this for your own use with a secrets manager, vault, 1password, etc. ########
+### Writing wallet details. By default secrets are written to a 0600 file on
+### the operator's machine and NOT printed to the Ansible log. Adapt this for
+### your own use with a secrets manager, vault, 1password, etc.
+###
+### To print secrets to stdout (NOT recommended, never do this in CI or with
+### log_path set in ansible.cfg), pass -e print_sensitive_output=true.
 
-- debug:
+- name: write wallet secrets to a 0600 file on the operator's machine
+  ansible.builtin.copy:
+    dest: "keystore/{{ address }}.secrets"
+    mode: '0600'
+    content: |
+      wallet_address: {{ address }}
+      public_key: {{ public_key }}
+      private_key: {{ private_key }}
+      password_for_wallet: {{ cast_keystore }}
+  delegate_to: localhost
+  no_log: true
+
+- name: show wallet address
+  ansible.builtin.debug:
     msg:
       wallet_address: "{{ address }}"
+      secrets_file: "keystore/{{ address }}.secrets"
 
-- debug:
+- name: print wallet secrets (opt-in)
+  ansible.builtin.debug:
     msg:
       public_key: "{{ public_key }}"
-
-- debug:
-    msg:
       private_key: "{{ private_key }}"
-
-- debug:
-    msg:
       password_for_wallet: "{{ cast_keystore }}"
+  when: print_sensitive_output | default(false) | bool
