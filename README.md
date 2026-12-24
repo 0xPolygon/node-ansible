@@ -35,20 +35,22 @@ There are two networks available:
 * `mainnet` (Mainnet v1)
 * `amoy` (Amoy testnet)
 
-While running Ansible playbook, `network` `node_type` `heimdall_version` `bor_version` needs to be set. These Values can be passed in `--extra-var`
+While running an Ansible playbook, `network` `node_type` `heimdall_version` `bor_version` need to be set. These values can be passed in `--extra-var`.
+
+`bor_version` and `heimdall_version` are release tags passed to the install scripts, for example `v2.13.2` for Bor and `v0.14.4` for Heimdall. Check the [Bor releases](https://github.com/0xPolygon/bor/releases) and [Heimdall releases](https://github.com/0xPolygon/heimdall-v2/releases) for the latest tags, and replace `<bor_release_tag>` and `<heimdall_release_tag>` in the commands below.
 
 ### Sentry node setup
 
 To show list of hosts where the playbook will run (notice `--list-hosts` at the end):
 
 ```bash
-ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_version=v0.3.0 network=mainnet node_type=sentry" --list-hosts
+ansible-playbook playbooks/network.yml --extra-var="bor_version=<bor_release_tag> heimdall_version=<heimdall_release_tag> network=mainnet node_type=sentry" --list-hosts
 ```
 
 To run actual playbook on sentry nodes:
 
 ```bash
-ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_version=v0.3.0 network=mainnet node_type=sentry"
+ansible-playbook playbooks/network.yml --extra-var="bor_version=<bor_release_tag> heimdall_version=<heimdall_release_tag> network=mainnet node_type=sentry"
 ```
 
 ### Validator node setup (with sentry)
@@ -56,18 +58,18 @@ ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_
 To show list of hosts where the playbook will run (notice `--list-hosts` at the end):
 
 ```bash
-ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_version=v0.3.0 network=mainnet node_type=validator" --list-hosts
+ansible-playbook playbooks/network.yml --extra-var="bor_version=<bor_release_tag> heimdall_version=<heimdall_release_tag> network=mainnet node_type=validator" --list-hosts
 ```
 
 To run actual playbook on validator node:
 
 ```bash
-ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_version=v0.3.0 network=mainnet node_type=validator"
+ansible-playbook playbooks/network.yml --extra-var="bor_version=<bor_release_tag> heimdall_version=<heimdall_release_tag> network=mainnet node_type=validator"
 ```
 
 To setup a validator wallet/keys
 ```bash
-ansible-playboook -i $inventory playbooks/validator-setup.yml
+ansible-playbook playbooks/validator-setup.yml
 ```
 
 > **Security warning — `validator-setup` handles private keys.**
@@ -84,28 +86,28 @@ ansible-playboook -i $inventory playbooks/validator-setup.yml
 To show list of hosts where the playbook will run (notice `--list-hosts` at the end):
 
 ```bash
-ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_version=v0.3.0 network=mainnet node_type=archive" --list-hosts
+ansible-playbook playbooks/network.yml --extra-var="bor_version=<bor_release_tag> heimdall_version=<heimdall_release_tag> network=mainnet node_type=archive" --list-hosts
 ```
 
 To run actual playbook on archive node:
 
 ```bash
-ansible-playbook playbooks/network.yml --extra-var="bor_version=v0.3.0 heimdall_version=v0.3.0 network=mainnet node_type=archive"
+ansible-playbook playbooks/network.yml --extra-var="bor_version=<bor_release_tag> heimdall_version=<heimdall_release_tag> network=mainnet node_type=archive"
 ```
 
 ### Check sync status
 
 To check the sync status you can run the follwing command on your node
 
-```js
-$ curl http://localhost:26657/status
+```bash
+curl http://localhost:1317/status
 ```
 You can also use the following playbook
 ```bash
-ansible-playbook -i $inventory playbooks/heimdall/get-sync-status.yml
+ansible-playbook playbooks/heimdall/get-sync-status.yml
 ```
 
-The key called `catching_up` will show your sync status, if it's not catching up it means that you are fully synced!
+The key called `catching_up` will show your sync status, if it's not catching up it means that you are fully synced! Port `1317` is the Heimdall REST server, which returns `catching_up` as a top-level key. The CometBFT RPC on port `26657` also serves `/status`, but there `catching_up` is nested under `result.sync_info`.
 
 Start The Bor service after the above command shows as false that mean heimdall is in sync
 
@@ -152,25 +154,25 @@ ansible-playbook -l <group-name> playbooks/reboot.yml
 **To setup Heimdall**
 
 ```bash
-ansible-playbook playbooks/heimdall/heimdall.yml --extra-var="heimdall_version=v0.3.0 network=mainnet node_type=sentry"
+ansible-playbook playbooks/heimdall/heimdall.yml --extra-var="heimdall_version=<heimdall_release_tag> network=mainnet node_type=sentry"
 ```
 
 To show list of hosts where the playbook will run:
 
 ```bash
-ansible-playbook playbooks/heimdall/heimdall.yml --extra-var="heimdall_version=v0.3.0 network=mainnet node_type=sentry" --list-hosts
+ansible-playbook playbooks/heimdall/heimdall.yml --extra-var="heimdall_version=<heimdall_release_tag> network=mainnet node_type=sentry" --list-hosts
 ```
 
 **To setup Bor**
 
 ```bash
-ansible-playbook playbooks/bor/bor.yml --extra-var="bor_version=v0.3.0 network=mainnet node_type=sentry"
+ansible-playbook playbooks/bor/bor.yml --extra-var="bor_version=<bor_release_tag> network=mainnet node_type=sentry"
 ```
 
 To show list of hosts where the playbook will run:
 
 ```bash
-ansible-playbook playbooks/bor/bor.yml --extra-var="bor_version=v0.3.0 network=mainnet node_type=sentry" --list-hosts
+ansible-playbook playbooks/bor/bor.yml --extra-var="bor_version=<bor_release_tag> network=mainnet node_type=sentry" --list-hosts
 ```
 
 ### Adhoc queries
@@ -198,11 +200,11 @@ ansible all -m shell -a "df -h"
 
 You can run the following playbook to start a snapshot on your host for bor
 ```bash
-ansible-playbook -i $inventory playbooks/bor/snapshot-create -e "chaindata=$path target=$target_save_dir"
-ansible-playbook -i $inventory playbooks/heimdall/snapshot-create -e "data=$path target=$target_save_dir"
+ansible-playbook playbooks/bor/snapshot-create.yml -e "chaindata=$path target=$target_save_dir"
+ansible-playbook playbooks/heimdall/snapshot-create.yml -e "data=$path target=$target_save_dir"
 ```
 
 You can run the following command on to take a backup of your validator. This playbook assumes you know path of bor and heimdall config directories
 ```bash
-ansible-playbook -i $inventory playbooks/validator-backup.yml -e "destination=$WHERE_YOU_WANT_TO_SAVE_LOCALLY bor_path=PATH_TO_YOUR_BOR_INSTALL heimdall_path=PATH_TO_YOUR_HEIMDALL_PATH"
+ansible-playbook playbooks/validator-backup.yml -e "destination=$WHERE_YOU_WANT_TO_SAVE_LOCALLY bor_path=PATH_TO_YOUR_BOR_INSTALL heimdall_path=PATH_TO_YOUR_HEIMDALL_PATH"
 ```
